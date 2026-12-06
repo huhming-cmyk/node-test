@@ -120,7 +120,7 @@ input,select{width:100%;font-size:16px;padding:10px 12px;border:1.5px solid var(
 
 <main>
   <div class="banner" id="banner" hidden>
-    <span>지금 보이는 루틴·목표·기록은 예시입니다. 그대로 고쳐 쓰셔도 되고, 비우고 새로 시작하셔도 됩니다.</span>
+    <span>지금 보이는 목표는 예시입니다. 그대로 고쳐 쓰셔도 되고, 비우고 새로 시작하셔도 됩니다.</span>
     <button id="clearAll">비우고 시작</button><button id="keep">예시 그대로 쓰기</button>
   </div>
 
@@ -179,12 +179,17 @@ function sample(){
     {id:'g2',title:'하프마라톤 완주',area:'건강',due:'2027-04-18',krs:[{t:'누적 러닝 거리',cur:186,target:600,unit:'km'},{t:'체중 감량',cur:3,target:6,unit:'kg'}]},
     {id:'g3',title:'영어로 30분 발표를 편하게',area:'성장',due:'2027-03-31',krs:[{t:'발표 연습',cur:9,target:24,unit:'회'},{t:'업계 원서 읽기',cur:2,target:6,unit:'권'}]},
     {id:'g4',title:'가족과 주 1회 저녁 식사',area:'관계',due:'2026-12-31',krs:[{t:'가족 저녁',cur:44,target:52,unit:'회'}]}];
-  return {v:1,routines:R,goals:G,log,sample:true};
+  return {v:1,routines:[],goals:G,log:{},sample:true};
 }
 
 let S,sel=today(),db=null,ref=null,undo=null,saveT=0,chain=Promise.resolve(),remote=false;
 try{S=JSON.parse(localStorage.getItem('rtn-state')||'null')}catch(e){S=null}
 if(!S||!Array.isArray(S.routines))S=sample();
+const OLD=['r1','r2','r3','r4','r5','r6','r7'];
+function purge(){if(S.purged)return false;S.routines=S.routines.filter(r=>!OLD.includes(r.id));
+  for(const k in S.log){S.log[k]=(S.log[k]||[]).filter(x=>!OLD.includes(x));if(!S.log[k].length)delete S.log[k]}
+  S.purged=1;return true}
+purge();try{localStorage.setItem('rtn-state',JSON.stringify(S))}catch(e){}
 
 function setStatus(t){$('status').textContent=t}
 function save(){
@@ -325,7 +330,7 @@ $('addG').onclick=()=>editG('');
 $('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('tUndo').onclick=()=>{if(undo)undo();$('toast').classList.remove('on');undo=null};
-$('clearAll').onclick=()=>{const j=snap();S={v:1,routines:[],goals:[],log:{},sample:false};change();toast('모두 비웠습니다',()=>restore(j))};
+$('clearAll').onclick=()=>{const j=snap();S={v:1,routines:[],goals:[],log:{},sample:false,purged:1};change();toast('모두 비웠습니다',()=>restore(j))};
 $('keep').onclick=()=>{S.sample=false;change()};
 
 render();
@@ -340,7 +345,7 @@ setStatus('이 기기에 저장 중 · 계정 저장소에 연결하는 중…')
     db=d;const r=db.doc('data/users/'+id+'/planner');
     const tm=setTimeout(()=>setStatus('계정 저장소에 아직 닿지 않습니다 · 이 기기에는 저장됨'),10000);
     const sn=await r.get();clearTimeout(tm);ref=r;
-    if(sn.exists){const v=sn.data();if(v&&Array.isArray(v.routines)){S=JSON.parse(JSON.stringify(v));S.log=S.log||{};S.goals=S.goals||[];try{localStorage.setItem('rtn-state',JSON.stringify(S))}catch(e){}render()}
+    if(sn.exists){const v=sn.data();if(v&&Array.isArray(v.routines)){S=JSON.parse(JSON.stringify(v));S.log=S.log||{};S.goals=S.goals||[];if(purge())save();try{localStorage.setItem('rtn-state',JSON.stringify(S))}catch(e){}render()}
       setStatus('저장됨 · 내 계정에만 보이며 폴드와 PC에서 같이 열립니다')}
     else{setStatus('계정 저장소 연결됨 · 체크하거나 수정하면 저장됩니다');if(!S.sample)save()}
   }catch(e){setStatus('계정 저장소를 쓸 수 없어 이 기기에만 저장됩니다')}
