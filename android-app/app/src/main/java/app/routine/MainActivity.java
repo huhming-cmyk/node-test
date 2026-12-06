@@ -2,6 +2,8 @@ package app.routine;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.net.Uri;
+import android.webkit.WebResourceRequest;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
@@ -19,7 +21,15 @@ public class MainActivity extends Activity {
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);   // localStorage keeps the routines on the phone
     s.setAllowFileAccess(true);
-    web.setWebViewClient(new WebViewClient());
+    web.setWebViewClient(new WebViewClient() {
+      @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
+        Uri u = req.getUrl();
+        if ("file".equals(u.getScheme())) return false;
+        try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
+        return true;   // links open in YouTube, the app, or the phone's browser
+      }
+    });
+    s.setSupportMultipleWindows(false);
     web.addJavascriptInterface(new Bridge(), "Android");
     setContentView(web);
     if (saved != null) web.restoreState(saved); else web.loadUrl("file:///android_asset/index.html");

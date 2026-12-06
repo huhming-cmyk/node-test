@@ -13,7 +13,7 @@
    COLOUR white ground, deep pine #0b5d47 header field, mint support, tangerine accent for today
    TYPE Noto Sans KR 900 for title and numbers, 400/500 body
    LAYOUT Fold inner screen: today list left, ribbons and goals right; cover screen: one column */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1412);--ink:light-dark(#0f201b,#e6f0ec);--mute:light-dark(#5b6d67,#93a8a0);--line:light-dark(#e1e9e5,#1f2f2a);--card:light-dark(#f3f8f5,#111e1a);--pine:light-dark(#0b5d47,#0e3a2f);--mint:light-dark(#bfe9d3,#7fd3ad);--acc:#ff6a3d;--c0:#ff6a3d;--c1:#2f6fe4;--c2:#0b9a70;--c3:#c2459a}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1412);--ink:light-dark(#0f201b,#e6f0ec);--mute:light-dark(#5b6d67,#93a8a0);--line:light-dark(#e1e9e5,#1f2f2a);--card:light-dark(#f3f8f5,#111e1a);--pine:light-dark(#0b5d47,#0e3a2f);--mint:light-dark(#bfe9d3,#7fd3ad);--acc:#ff6a3d;--c0:#2f6fe4;--c1:#0b9a70;--c2:#7a4fd6;--c3:#c2459a;--c4:#ff6a3d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -53,6 +53,13 @@ ul{list-style:none;margin:0;padding:0}
 .r .nm{font-weight:500;font-size:17px;line-height:1.35;background:none;border:0;padding:0;text-align:left}
 .r .nm:hover{text-decoration:underline}
 .meta{font-size:13px;color:var(--mute);display:flex;gap:10px;flex-wrap:wrap}
+.how{font-size:14px;line-height:1.45;margin-top:4px;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.amt{font-weight:700;color:var(--ink);white-space:nowrap}
+.lks{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.lks a{font-size:13px;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 10px;min-height:32px;display:inline-flex;align-items:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lks a:before{content:"↗";margin-right:5px;color:var(--cc)}
+.r.done .how,.r.done .lks{opacity:.6}
+.ta{font:15px/1.5 "Noto Sans KR",system-ui,sans-serif;min-height:96px}
 .chip{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .chip:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--cc)}
 .ck{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:transparent;display:grid;place-items:center;transition:transform .15s}
@@ -152,7 +159,7 @@ input,select{width:100%;font-size:16px;padding:10px 12px;border:1.5px solid var(
 
 <script>
 {
-const AREAS=[{k:'건강',c:'var(--c0)'},{k:'업무',c:'var(--c1)'},{k:'성장',c:'var(--c2)'},{k:'관계',c:'var(--c3)'}];
+const AREAS=[{k:'학습',c:'var(--c0)'},{k:'일상습관',c:'var(--c1)'},{k:'신앙생활',c:'var(--c2)'},{k:'관계',c:'var(--c3)'},{k:'건강',c:'var(--c4)'}];
 const DN=['일','월','화','수','목','금','토'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -161,7 +168,8 @@ const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parse=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
 const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
-const col=a=>(AREAS.find(x=>x.k===a)||AREAS[2]).c;
+const col=a=>(AREAS.find(x=>x.k===a)||AREAS[1]).c;
+const host=u=>{try{const x=new URL(u);return (x.hostname.replace(/^www\./,'')+(x.pathname.length>1?x.pathname:'')).slice(0,32)}catch(e){return u}};
 const uid=()=>Math.random().toString(36).slice(2,9);
 
 function sample(){
@@ -179,9 +187,9 @@ function sample(){
   for(let i=60;i>=1;i--){const d=addD(t,-i);log[key(d)]=R.filter(r=>r.days.includes(d.getDay())&&rnd()<P[r.id]).map(r=>r.id)}
   log[key(t)]=R.filter(r=>r.days.includes(t.getDay())).slice(0,2).map(r=>r.id);
   const G=[
-    {id:'g1',title:'미국 시장 파트너사 3곳과 MOU 체결',area:'업무',due:'2027-06-30',krs:[{t:'MOU 체결',cur:1,target:3,unit:'곳'},{t:'현지 미팅',cur:7,target:12,unit:'회'},{t:'시장조사 보고서',cur:2,target:3,unit:'건'}]},
+    {id:'g1',title:'미국 시장 파트너사 3곳과 MOU 체결',area:'일상습관',due:'2027-06-30',krs:[{t:'MOU 체결',cur:1,target:3,unit:'곳'},{t:'현지 미팅',cur:7,target:12,unit:'회'},{t:'시장조사 보고서',cur:2,target:3,unit:'건'}]},
     {id:'g2',title:'하프마라톤 완주',area:'건강',due:'2027-04-18',krs:[{t:'누적 러닝 거리',cur:186,target:600,unit:'km'},{t:'체중 감량',cur:3,target:6,unit:'kg'}]},
-    {id:'g3',title:'영어로 30분 발표를 편하게',area:'성장',due:'2027-03-31',krs:[{t:'발표 연습',cur:9,target:24,unit:'회'},{t:'업계 원서 읽기',cur:2,target:6,unit:'권'}]},
+    {id:'g3',title:'영어로 30분 발표를 편하게',area:'학습',due:'2027-03-31',krs:[{t:'발표 연습',cur:9,target:24,unit:'회'},{t:'업계 원서 읽기',cur:2,target:6,unit:'권'}]},
     {id:'g4',title:'가족과 주 1회 저녁 식사',area:'관계',due:'2026-12-31',krs:[{t:'가족 저녁',cur:44,target:52,unit:'회'}]}];
   return {v:1,routines:[],goals:G,log:{},sample:true};
 }
@@ -189,11 +197,14 @@ function sample(){
 let S,sel=today(),db=null,ref=null,undo=null,saveT=0,chain=Promise.resolve(),remote=false;
 try{S=JSON.parse(localStorage.getItem('rtn-state')||'null')}catch(e){S=null}
 if(!S||!Array.isArray(S.routines))S=sample();
+function migrate(){if(S.cat2)return false;const F=/q\.?t|큐티|말씀|기도|암송|예배|성경/i;
+  const m=(a,n)=>a==='성장'?(F.test(n||'')?'신앙생활':'학습'):a==='업무'?'일상습관':a;
+  S.routines.forEach(r=>{r.area=m(r.area,r.name)});S.goals.forEach(g=>{g.area=m(g.area,g.title)});S.cat2=1;return true}
 const OLD=['r1','r2','r3','r4','r5','r6','r7'];
 function purge(){if(S.purged)return false;S.routines=S.routines.filter(r=>!OLD.includes(r.id));
   for(const k in S.log){S.log[k]=(S.log[k]||[]).filter(x=>!OLD.includes(x));if(!S.log[k].length)delete S.log[k]}
   S.purged=1;return true}
-purge();try{localStorage.setItem('rtn-state',JSON.stringify(S))}catch(e){}
+migrate();purge();try{localStorage.setItem('rtn-state',JSON.stringify(S))}catch(e){}
 
 function setStatus(t){$('status').textContent=t}
 function save(){
@@ -238,7 +249,7 @@ function renderList(){
   if(!rs.length){$('list').innerHTML='<li class="empty">아직 루틴이 없습니다. ＋ 루틴으로 첫 습관을 추가해 보세요.</li>';return}
   $('list').innerHTML=[...on,...off].map(r=>{const d=done(k,r.id),o=!sched(r,sel),st=streak(r);
     return `<li class="r${d?' done':''}${o?' off':''}" style="--cc:${col(r.area)}"><time>${esc(r.time)}</time>
-    <div><button class="nm" data-er="${esc(r.id)}">${esc(r.name)}</button><div class="meta"><span class="chip">${esc(r.area)}</span><span>${o?'이날은 쉬는 날':st?`연속 ${st}회`:'오늘부터 시작'}</span><span>${r.days.length===7?'매일':r.days.map(x=>DN[x]).join('·')}</span></div></div>
+    <div><button class="nm" data-er="${esc(r.id)}">${esc(r.name)}</button><div class="meta"><span class="chip">${esc(r.area)}</span><span>${o?'이날은 쉬는 날':st?`연속 ${st}회`:'오늘부터 시작'}</span><span>${r.days.length===7?'매일':r.days.map(x=>DN[x]).join('·')}</span>${r.amt?`<span class="amt">${esc(r.amt)}</span>`:''}</div>${r.how?`<div class="how">${esc(r.how)}</div>`:''}${(r.links||[]).length?`<div class="lks">${r.links.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(host(u))}</a>`).join('')}</div>`:''}</div>
     <button class="ck" data-ck="${esc(r.id)}" aria-pressed="${d}" aria-label="${esc(r.name)} 완료"${o?' disabled':''}><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>`}).join('');
 }
 
@@ -286,27 +297,31 @@ function restore(j){S=JSON.parse(j);change()}
 function closeSheet(){$('sheet').classList.remove('on')}
 function areaSel(v){return `<select id="fA">${AREAS.map(a=>`<option${a.k===v?' selected':''}>${a.k}</option>`).join('')}</select>`}
 function editR(id){
-  const r=S.routines.find(x=>x.id===id)||{id:'',time:'07:00',name:'',area:'건강',days:[1,2,3,4,5]};let days=[...r.days];
+  const r=S.routines.find(x=>x.id===id)||{id:'',time:'07:00',name:'',area:'학습',days:[1,2,3,4,5],amt:'',how:'',links:[]};let days=[...r.days];
   $('pane').innerHTML=`<h3 id="shT">${id?'루틴 수정':'새 루틴'}</h3>
   <label for="fN">이름</label><input id="fN" value="${esc(r.name)}" placeholder="예: 스트레칭 10분" maxlength="60">
   <label for="fT">시간</label><input id="fT" type="time" value="${esc(r.time)}">
-  <label for="fA">영역</label>${areaSel(r.area)}
+  <label for="fA">카테고리</label>${areaSel(r.area)}
+  <label for="fM">분량·목표</label><input id="fM" value="${esc(r.amt||'')}" placeholder="예: 단어 20개, 30분, 1장" maxlength="40">
+  <label for="fH">구체적인 방법</label><textarea id="fH" class="ta" placeholder="예: 산타토익 앱 RC 파트5 → 틀린 문제 단어장 정리&#10;교재: 해커스 토익 보카 Day 단위">${esc(r.how||'')}</textarea>
+  <label for="fL">링크 (앱·유튜브·사이트, 한 줄에 하나)</label><textarea id="fL" class="ta" style="min-height:72px" placeholder="https://www.youtube.com/@...">${esc((r.links||[]).join('\n'))}</textarea>
   <label>반복 요일</label><div class="days" id="fD">${[1,2,3,4,5,6,0].map(d=>`<button type="button" data-day="${d}" aria-pressed="${days.includes(d)}">${DN[d]}</button>`).join('')}</div>
   <div class="acts">${id?'<button class="del" id="fDel">삭제</button>':'<span></span>'}<span style="display:flex;gap:8px"><button class="sec" id="fX">취소</button><button class="pri" id="fOk">저장</button></span></div>`;
   $('fD').onclick=e=>{const b=e.target.closest('[data-day]');if(!b)return;const d=+b.dataset.day;days=days.includes(d)?days.filter(x=>x!==d):[...days,d];b.setAttribute('aria-pressed',days.includes(d))};
   $('fX').onclick=closeSheet;
   if(id)$('fDel').onclick=()=>{const j=snap();S.routines=S.routines.filter(x=>x.id!==id);closeSheet();change();toast('루틴을 삭제했습니다',()=>restore(j))};
   $('fOk').onclick=()=>{const name=$('fN').value.trim();if(!name){$('fN').focus();return}if(!days.length)days=[0,1,2,3,4,5,6];
-    const n={id:id||uid(),name,time:$('fT').value||'07:00',area:$('fA').value,days:days.sort()};
+    const links=$('fL').value.split(/\s+/).map(x=>x.trim()).filter(Boolean).map(x=>/^https?:\/\//i.test(x)?x:'https://'+x).filter(x=>{try{new URL(x);return true}catch(e){return false}}).slice(0,5);
+    const n={id:id||uid(),name,time:$('fT').value||'07:00',area:$('fA').value,days:days.sort(),amt:$('fM').value.trim(),how:$('fH').value.trim(),links};
     if(id)S.routines=S.routines.map(x=>x.id===id?n:x);else S.routines.push(n);closeSheet();change()};
   $('sheet').classList.add('on');$('fN').focus();
 }
 function editG(id){
-  const g=S.goals.find(x=>x.id===id)||{id:'',title:'',area:'성장',due:'',krs:[{t:'',cur:0,target:10,unit:'회'}]};
+  const g=S.goals.find(x=>x.id===id)||{id:'',title:'',area:'학습',due:'',krs:[{t:'',cur:0,target:10,unit:'회'}]};
   const krRow=k=>`<div class="krrow"><input placeholder="핵심 결과" value="${esc(k.t)}" aria-label="핵심 결과"><input type="number" inputmode="decimal" value="${esc(k.cur)}" aria-label="현재"><input type="number" inputmode="decimal" value="${esc(k.target)}" aria-label="목표치"><input class="u" value="${esc(k.unit)}" aria-label="단위"><button type="button" aria-label="이 줄 삭제">×</button></div>`;
   $('pane').innerHTML=`<h3 id="shT">${id?'목표 수정':'새 목표'}</h3>
   <label for="fN">목표</label><input id="fN" value="${esc(g.title)}" placeholder="예: 2027년 상반기 미국 매장 1호점 오픈" maxlength="80">
-  <label for="fA">영역</label>${areaSel(g.area)}
+  <label for="fA">카테고리</label>${areaSel(g.area)}
   <label for="fDue">기한</label><input id="fDue" type="date" value="${esc(g.due)}">
   <label>핵심 결과 (이름 · 현재 · 목표 · 단위)</label><div id="fK">${g.krs.map(krRow).join('')}</div>
   <button type="button" class="sec" id="fKA">+ 핵심 결과 추가</button>
@@ -334,7 +349,7 @@ $('addG').onclick=()=>editG('');
 $('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('tUndo').onclick=()=>{if(undo)undo();$('toast').classList.remove('on');undo=null};
-$('clearAll').onclick=()=>{const j=snap();S={v:1,routines:[],goals:[],log:{},sample:false,purged:1};change();toast('모두 비웠습니다',()=>restore(j))};
+$('clearAll').onclick=()=>{const j=snap();S={v:1,routines:[],goals:[],log:{},sample:false,purged:1,cat2:1};change();toast('모두 비웠습니다',()=>restore(j))};
 $('bkOut').onclick=async()=>{const j=JSON.stringify(S);
   if(window.Android&&Android.share){Android.share(j);return}
   try{await navigator.clipboard.writeText(j);toast('백업 내용을 복사했습니다. 메모나 메일에 붙여 두세요')}catch(e){toast('복사하지 못했습니다')}};
@@ -342,7 +357,7 @@ $('bkIn').onclick=()=>{$('pane').innerHTML=`<h3 id="shT">백업 불러오기</h3
   $('fX').onclick=closeSheet;
   $('fOk').onclick=()=>{let v;try{v=JSON.parse($('fJ').value)}catch(e){v=null}
     if(!v||!Array.isArray(v.routines)||!Array.isArray(v.goals)){toast('백업 형식이 아닙니다');return}
-    const j=snap();S={v:1,routines:v.routines,goals:v.goals,log:v.log||{},sample:false,purged:1};closeSheet();change();toast('백업을 불러왔습니다',()=>restore(j))};
+    const j=snap();S={v:1,routines:v.routines,goals:v.goals,log:v.log||{},sample:false,purged:1,cat2:1};closeSheet();change();toast('백업을 불러왔습니다',()=>restore(j))};
   $('sheet').classList.add('on');$('fJ').focus()};
 $('keep').onclick=()=>{S.sample=false;change()};
 
@@ -358,7 +373,7 @@ setStatus('이 기기에 저장 중 · 계정 저장소에 연결하는 중…')
     db=d;const r=db.doc('data/users/'+id+'/planner');
     const tm=setTimeout(()=>setStatus('계정 저장소에 아직 닿지 않습니다 · 이 기기에는 저장됨'),10000);
     const sn=await r.get();clearTimeout(tm);ref=r;
-    if(sn.exists){const v=sn.data();if(v&&Array.isArray(v.routines)){S=JSON.parse(JSON.stringify(v));S.log=S.log||{};S.goals=S.goals||[];if(purge())save();try{localStorage.setItem('rtn-state',JSON.stringify(S))}catch(e){}render()}
+    if(sn.exists){const v=sn.data();if(v&&Array.isArray(v.routines)){S=JSON.parse(JSON.stringify(v));S.log=S.log||{};S.goals=S.goals||[];{const a=migrate(),b=purge();if(a||b)save()}try{localStorage.setItem('rtn-state',JSON.stringify(S))}catch(e){}render()}
       setStatus('저장됨 · 내 계정에만 보이며 폴드와 PC에서 같이 열립니다')}
     else{setStatus('계정 저장소 연결됨 · 체크하거나 수정하면 저장됩니다');if(!S.sample)save()}
   }catch(e){setStatus('계정 저장소를 쓸 수 없어 이 기기에만 저장됩니다')}
