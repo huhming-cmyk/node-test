@@ -80,7 +80,10 @@ ul{list-style:none;margin:0;padding:0}
 .kr span.v{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mute)}
 .kr span.v b{color:var(--ink)}
 .st{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700;font-size:18px;line-height:1}
-.status{font-size:13px;color:var(--mute);text-align:center;padding:0 16px 28px}
+.status{font-size:13px;color:var(--mute);text-align:center;padding:0 16px 8px;margin:0}
+.bk{display:flex;gap:10px;justify-content:center;padding:0 16px 32px}
+.bk button{background:none;border:1.5px solid var(--line);border-radius:10px;padding:8px 14px;min-height:44px;font-size:14px}
+textarea{width:100%;min-height:160px;font:14px/1.4 monospace;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
 .sheet{position:fixed;inset:0;background:rgba(5,15,12,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
 .sheet.on{display:flex}
 .pane{background:var(--bg);width:min(560px,100%);max-height:92%;overflow:auto;border-radius:20px 20px 0 0;padding:20px 18px 24px}
@@ -142,6 +145,7 @@ input,select{width:100%;font-size:16px;padding:10px 12px;border:1.5px solid var(
   </section>
 </main>
 <p class="status" id="status">불러오는 중…</p>
+<div class="bk"><button id="bkOut">백업 내보내기</button><button id="bkIn">백업 불러오기</button></div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="pane" id="pane"></div></div>
 <div class="toast" id="toast" role="status"><span id="tMsg"></span><button id="tUndo">되돌리기</button></div>
@@ -331,6 +335,15 @@ $('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('tUndo').onclick=()=>{if(undo)undo();$('toast').classList.remove('on');undo=null};
 $('clearAll').onclick=()=>{const j=snap();S={v:1,routines:[],goals:[],log:{},sample:false,purged:1};change();toast('모두 비웠습니다',()=>restore(j))};
+$('bkOut').onclick=async()=>{const j=JSON.stringify(S);
+  if(window.Android&&Android.share){Android.share(j);return}
+  try{await navigator.clipboard.writeText(j);toast('백업 내용을 복사했습니다. 메모나 메일에 붙여 두세요')}catch(e){toast('복사하지 못했습니다')}};
+$('bkIn').onclick=()=>{$('pane').innerHTML=`<h3 id="shT">백업 불러오기</h3><p class="note">내보낸 백업 내용을 붙여 넣으면 지금 기록을 덮어씁니다. 바로 되돌릴 수 있습니다.</p><textarea id="fJ" aria-label="백업 내용"></textarea><div class="acts"><span></span><span style="display:flex;gap:8px"><button class="sec" id="fX">취소</button><button class="pri" id="fOk">불러오기</button></span></div>`;
+  $('fX').onclick=closeSheet;
+  $('fOk').onclick=()=>{let v;try{v=JSON.parse($('fJ').value)}catch(e){v=null}
+    if(!v||!Array.isArray(v.routines)||!Array.isArray(v.goals)){toast('백업 형식이 아닙니다');return}
+    const j=snap();S={v:1,routines:v.routines,goals:v.goals,log:v.log||{},sample:false,purged:1};closeSheet();change();toast('백업을 불러왔습니다',()=>restore(j))};
+  $('sheet').classList.add('on');$('fJ').focus()};
 $('keep').onclick=()=>{S.sample=false;change()};
 
 render();
@@ -338,7 +351,7 @@ setStatus('이 기기에 저장 중 · 계정 저장소에 연결하는 중…')
 
 (async()=>{
   try{
-    const c=window.claude;if(!c||!c.use){setStatus('이 기기 브라우저에만 저장됩니다');return}
+    const c=window.claude;if(!c||!c.use){setStatus(window.Android?'이 폰에 저장됩니다 · 가끔 백업을 내보내 두세요':'이 기기 브라우저에만 저장됩니다');return}
     const [d,u]=await Promise.all([c.use('db'),c.use('user')]);
     const id=u?await u.id():null;
     if(!d||!id){setStatus('로그인 상태가 아니어서 이 기기에만 저장됩니다');return}

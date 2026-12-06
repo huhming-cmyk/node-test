@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' }
+android {
+  namespace 'app.routine'
+  compileSdk 35
+  defaultConfig {
+    applicationId 'app.routine.personal'
+    minSdk 26
+    targetSdk 35
+    versionCode 1
+    versionName '1.0'
+  }
+  // The app shows the same page that is published as the artifact.
+  sourceSets { main { assets.srcDirs = ['../../routine-app'] } }
+  buildTypes { release { minifyEnabled false; signingConfig signingConfigs.debug } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
