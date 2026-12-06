@@ -1,7 +1,10 @@
 package app.routine;
 
 import android.app.Activity;
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.net.Uri;
 import android.webkit.WebResourceRequest;
 import android.os.Bundle;
@@ -15,6 +18,7 @@ public class MainActivity extends Activity {
 
   @Override protected void onCreate(Bundle saved) {
     super.onCreate(saved);
+    Alarms.channel(this);
     getWindow().setStatusBarColor(0xFF0B5D47);
     web = new WebView(this);
     WebSettings s = web.getSettings();
@@ -43,6 +47,13 @@ public class MainActivity extends Activity {
   }
 
   class Bridge {
+    @JavascriptInterface public void setAlarms(String json) {
+      Alarms.save(MainActivity.this, json);
+      if (json.length() > 2 && Build.VERSION.SDK_INT >= 33
+          && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+        runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1));
+    }
+
     @JavascriptInterface public void share(String text) {
       Intent i = new Intent(Intent.ACTION_SEND);
       i.setType("text/plain");

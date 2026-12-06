@@ -72,6 +72,19 @@ ul{list-style:none;margin:0;padding:0}
 .empty{padding:22px;border:1.5px dashed var(--line);border-radius:14px;color:var(--mute);text-align:center}
 .fig{position:relative;height:var(--h,260px);margin-bottom:6px}
 .fig svg{position:absolute;inset:0;width:100%;height:100%}
+.dial{height:340px;margin:4px 0 10px}
+.dial text{font-size:13px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.dial text.h{fill:var(--mute);font-size:12px}
+.ctr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;line-height:1.25;pointer-events:none}
+.ctr small{display:block;font-size:13px;color:var(--mute)}
+.ctr b{display:block;font-size:clamp(26px,7vw,34px);font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ctr span{display:block;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctr em{display:block;font-style:normal;font-size:13px;color:var(--acc);font-weight:700}
+.tg{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tg button{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 16px;font-weight:700}
+.tg button[aria-pressed=true]{background:var(--pine);color:#fff;border-color:var(--pine)}
+.tg select{width:auto;flex:1}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
 .fig text{font-size:13px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
 .legend{font-size:13px;color:var(--mute);display:flex;gap:14px;flex-wrap:wrap;margin-bottom:26px}
 .g{background:var(--card);border-radius:16px;padding:16px 16px 12px;margin-bottom:12px}
@@ -137,6 +150,7 @@ input,select{width:100%;font-size:16px;padding:10px 12px;border:1.5px solid var(
   <section aria-labelledby="hR">
     <div class="hd"><h2 id="hR">오늘의 루틴</h2><button class="add" id="addR">+ 루틴</button></div>
     <p class="note" id="rNote"></p>
+    <div class="fig dial" id="dfig"><svg id="dial" role="img" aria-label="하루 24시간 루틴 시계"></svg><div class="ctr" id="ctr"></div></div>
     <ul id="list"></ul>
   </section>
 
@@ -208,6 +222,7 @@ migrate();purge();try{localStorage.setItem('rtn-state',JSON.stringify(S))}catch(
 
 function setStatus(t){$('status').textContent=t}
 function save(){
+  syncAlarms();
   try{localStorage.setItem('rtn-state',JSON.stringify(S))}catch(e){}
   if(!ref)return;
   clearTimeout(saveT);
@@ -249,7 +264,7 @@ function renderList(){
   if(!rs.length){$('list').innerHTML='<li class="empty">아직 루틴이 없습니다. ＋ 루틴으로 첫 습관을 추가해 보세요.</li>';return}
   $('list').innerHTML=[...on,...off].map(r=>{const d=done(k,r.id),o=!sched(r,sel),st=streak(r);
     return `<li class="r${d?' done':''}${o?' off':''}" style="--cc:${col(r.area)}"><time>${esc(r.time)}</time>
-    <div><button class="nm" data-er="${esc(r.id)}">${esc(r.name)}</button><div class="meta"><span class="chip">${esc(r.area)}</span><span>${o?'이날은 쉬는 날':st?`연속 ${st}회`:'오늘부터 시작'}</span><span>${r.days.length===7?'매일':r.days.map(x=>DN[x]).join('·')}</span>${r.amt?`<span class="amt">${esc(r.amt)}</span>`:''}</div>${r.how?`<div class="how">${esc(r.how)}</div>`:''}${(r.links||[]).length?`<div class="lks">${r.links.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(host(u))}</a>`).join('')}</div>`:''}</div>
+    <div><button class="nm" data-er="${esc(r.id)}">${esc(r.name)}</button><div class="meta"><span class="chip">${esc(r.area)}</span><span>${o?'이날은 쉬는 날':st?`연속 ${st}회`:'오늘부터 시작'}</span><span>${r.days.length===7?'매일':r.days.map(x=>DN[x]).join('·')}</span>${r.alarm?`<span>알림 ${fmt(hm(r.time)-(+r.before||0))}</span>`:''}${r.amt?`<span class="amt">${esc(r.amt)}</span>`:''}</div>${r.how?`<div class="how">${esc(r.how)}</div>`:''}${(r.links||[]).length?`<div class="lks">${r.links.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(host(u))}</a>`).join('')}</div>`:''}</div>
     <button class="ck" data-ck="${esc(r.id)}" aria-pressed="${d}" aria-label="${esc(r.name)} 완료"${o?' disabled':''}><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>`}).join('');
 }
 
@@ -276,6 +291,42 @@ function drawRib(){
   $('legend').innerHTML=AREAS.map(a=>`<span class="chip" style="--cc:${a.c}">${a.k}</span>`).join('')+`<span>최근 ${N}일</span>`;
 }
 const ro=new ResizeObserver(drawRib);ro.observe($('fig'));
+const hm=t=>{const[a,b]=(t||'0:0').split(':').map(Number);return a*60+(b||0)};
+const fmt=m=>{m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)};
+function drawDial(){
+  const s=$('dial'),W=s.clientWidth;if(!W)return;
+  const narrow=W<480,lab=narrow?66:110,R=Math.max(70,Math.min(170,W/2-lab-10)),H=Math.round(2*R+56);$('dfig').style.height=H+'px',rin=R-20,cx=W/2,cy=H/2,k=key(sel),isT=k===key(today());
+  const ang=m=>m/1440*2*Math.PI-Math.PI/2,P=(m,r)=>[cx+r*Math.cos(ang(m)),cy+r*Math.sin(ang(m))];
+  const arc=(a,b,r1,r2)=>{const l=b-a>720?1:0,[x1,y1]=P(a,r2),[x2,y2]=P(b,r2),[x3,y3]=P(b,r1),[x4,y4]=P(a,r1);
+    return `M${x1} ${y1}A${r2} ${r2} 0 ${l} 1 ${x2} ${y2}L${x3} ${y3}A${r1} ${r1} 0 ${l} 0 ${x4} ${y4}Z`};
+  let o=`<circle cx="${cx}" cy="${cy}" r="${(R+rin)/2}" fill="none" stroke="var(--line)" stroke-width="${R-rin}"/>`;
+  o+=`<path d="${arc(1320,1440,rin,R)}" fill="var(--mute)" opacity=".12"/><path d="${arc(0,360,rin,R)}" fill="var(--mute)" opacity=".12"/>`;
+  for(let h=0;h<24;h+=3){const[x,y]=P(h*60,rin-14),[a1,b1]=P(h*60,rin-4),[a2,b2]=P(h*60,rin);
+    o+=`<line x1="${a1}" y1="${b1}" x2="${a2}" y2="${b2}" stroke="var(--mute)"/><text class="h" x="${x}" y="${y+4}" text-anchor="middle">${h}</text>`}
+  const rs=S.routines.filter(r=>sched(r,sel)).sort((a,b)=>hm(a.time)-hm(b.time));
+  const L=[];
+  rs.forEach(r=>{const a=hm(r.time),d=Math.max(5,Math.min(+r.dur||30,600)),ok=done(k,r.id),c=col(r.area);
+    o+=`<path d="${arc(a,Math.min(a+d,a+1439),rin+2,R-2)}" fill="${c}" opacity="${ok?1:.4}"/>`;
+    const mid=a+Math.min(d,120)/2,[x,y]=P(mid,R+10);L.push({r,mid,x,y,ok,c,right:Math.cos(ang(mid))>=0})});
+  for(const side of [true,false]){const g=L.filter(l=>l.right===side).sort((a,b)=>a.y-b.y);
+    for(let i=0;i<g.length;i++){g[i].ly=Math.max(g[i].y,i?g[i-1].ly+17:10)}
+    const over=g.length?g[g.length-1].ly-(H-6):0;if(over>0)for(let i=g.length-1;i>=0;i--){g[i].ly=Math.min(g[i].ly,i===g.length-1?H-6:g[i+1].ly-17);g[i].ly=Math.max(g[i].ly,8)}
+    g.forEach(l=>{const dy=l.ly-cy,rr=R+16,dx=Math.sqrt(Math.max(0,rr*rr-dy*dy)),lx=side?cx+Math.max(dx,12):cx-Math.max(dx,12);
+      const[sx,sy]=P(l.mid,R+1),tx=narrow?'':l.r.time+' ',av=(side?W-lx:lx)-6,n=Math.max(2,Math.floor(av/13.5)-(narrow?0:3)),nm=l.r.name.length>n?l.r.name.slice(0,n-1)+'…':l.r.name;
+      o+=`<polyline points="${sx},${sy} ${lx+(side?-3:3)},${l.ly-4}" fill="none" stroke="${l.c}" stroke-width="1.2"/>`;
+      o+=`<text x="${lx+(side?2:-2)}" y="${l.ly}" text-anchor="${side?'start':'end'}"${l.ok?' opacity=".55"':''}>${esc(tx)}${esc(nm)}</text>`})}
+  const now=new Date(),nm=now.getHours()*60+now.getMinutes();
+  if(isT){const[a1,b1]=P(nm,rin-8),[a2,b2]=P(nm,R+6);o+=`<line x1="${a1}" y1="${b1}" x2="${a2}" y2="${b2}" stroke="var(--acc)" stroke-width="3" stroke-linecap="round"/><circle cx="${a2}" cy="${b2}" r="4" fill="var(--acc)"/>`}
+  s.innerHTML=o;
+  const c=$('ctr');c.style.width=Math.round(rin*1.45)+'px';
+  const left=rs.filter(r=>!done(k,r.id)),nx=isT?(left.find(r=>hm(r.time)>=nm)||left[0]):null;
+  if(!rs.length)c.innerHTML='<small>이날 예정된 루틴</small><b>없음</b>';
+  else if(isT&&nx){const diff=hm(nx.time)-nm;c.innerHTML=`<small>${diff<0?'놓친 루틴':'다음 루틴'}</small><b>${esc(nx.time)}</b><span>${esc(nx.name)}</span><em>${diff<0?Math.round(-diff/60*10)/10+'시간 지남':diff<60?diff+'분 후':Math.floor(diff/60)+'시간 '+(diff%60)+'분 후'}</em>`}
+  else{const dn=rs.filter(r=>done(k,r.id)).length;c.innerHTML=`<small>${isT?'오늘 루틴':'이날 완료'}</small><b>${dn}/${rs.length}</b><span>${dn===rs.length?'모두 완료했습니다':'남은 루틴 '+(rs.length-dn)+'개'}</span>`}
+}
+const rd=new ResizeObserver(drawDial);rd.observe($('dfig'));
+setInterval(drawDial,60000);
+function syncAlarms(){try{if(window.Android&&Android.setAlarms)Android.setAlarms(JSON.stringify(S.routines.filter(r=>r.alarm).map(r=>({id:r.id,name:r.name,time:r.time,days:r.days,before:+r.before||0,amt:r.amt||'',how:r.how||''}))))}catch(e){}}
 
 function prog(g){if(!g.krs.length)return 0;return g.krs.reduce((a,k)=>a+Math.min(1,(+k.cur||0)/(+k.target||1)),0)/g.krs.length}
 function renderGoals(){
@@ -288,7 +339,7 @@ function renderGoals(){
     ${g.krs.map((k,i)=>`<div class="kr"><span>${esc(k.t)}</span><span class="v"><b>${esc(k.cur)}</b>/${esc(k.target)}${esc(k.unit)}</span><button class="st" data-kr="${esc(g.id)}:${i}:-1" aria-label="${esc(k.t)} 줄이기">−</button><button class="st" data-kr="${esc(g.id)}:${i}:1" aria-label="${esc(k.t)} 늘리기">+</button></div>`).join('')}</article>`}).join('');
 }
 
-function render(){renderTop();renderList();drawRib();renderGoals();$('banner').hidden=!S.sample}
+function render(){renderTop();renderList();drawDial();drawRib();renderGoals();$('banner').hidden=!S.sample}
 
 function toast(msg,fn){undo=fn;$('tMsg').textContent=msg;$('tUndo').hidden=!fn;$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>{$('toast').classList.remove('on');undo=null},5000)}
 function snap(){return JSON.stringify(S)}
@@ -305,14 +356,18 @@ function editR(id){
   <label for="fM">분량·목표</label><input id="fM" value="${esc(r.amt||'')}" placeholder="예: 단어 20개, 30분, 1장" maxlength="40">
   <label for="fH">구체적인 방법</label><textarea id="fH" class="ta" placeholder="예: 산타토익 앱 RC 파트5 → 틀린 문제 단어장 정리&#10;교재: 해커스 토익 보카 Day 단위">${esc(r.how||'')}</textarea>
   <label for="fL">링크 (앱·유튜브·사이트, 한 줄에 하나)</label><textarea id="fL" class="ta" style="min-height:72px" placeholder="https://www.youtube.com/@...">${esc((r.links||[]).join('\n'))}</textarea>
+  <label for="fDur">소요 시간</label><select id="fDur">${[10,15,20,30,40,45,60,90,120,180].map(m=>`<option value="${m}"${m===(+r.dur||30)?' selected':''}>${m<60?m+'분':m/60+'시간'}</option>`).join('')}</select>
   <label>반복 요일</label><div class="days" id="fD">${[1,2,3,4,5,6,0].map(d=>`<button type="button" data-day="${d}" aria-pressed="${days.includes(d)}">${DN[d]}</button>`).join('')}</div>
+  <label>알림</label><div class="tg"><button type="button" id="fAl" aria-pressed="${!!r.alarm}">${r.alarm?'알림 켜짐':'알림 꺼짐'}</button><select id="fB" aria-label="미리 알림">${[0,5,10,15,30,60].map(m=>`<option value="${m}"${m===(+r.before||0)?' selected':''}>${m?m+'분 전':'정각에'}</option>`).join('')}</select></div>
+  <p class="hint">${window.Android?'선택한 요일, 정한 시간에 폰 알림이 울립니다.':'알림은 폰에 설치한 HMY 앱에서 울립니다. 이 화면에서는 설정만 저장됩니다.'}</p>
   <div class="acts">${id?'<button class="del" id="fDel">삭제</button>':'<span></span>'}<span style="display:flex;gap:8px"><button class="sec" id="fX">취소</button><button class="pri" id="fOk">저장</button></span></div>`;
+  $('fAl').onclick=e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',on);e.currentTarget.textContent=on?'알림 켜짐':'알림 꺼짐'};
   $('fD').onclick=e=>{const b=e.target.closest('[data-day]');if(!b)return;const d=+b.dataset.day;days=days.includes(d)?days.filter(x=>x!==d):[...days,d];b.setAttribute('aria-pressed',days.includes(d))};
   $('fX').onclick=closeSheet;
   if(id)$('fDel').onclick=()=>{const j=snap();S.routines=S.routines.filter(x=>x.id!==id);closeSheet();change();toast('루틴을 삭제했습니다',()=>restore(j))};
   $('fOk').onclick=()=>{const name=$('fN').value.trim();if(!name){$('fN').focus();return}if(!days.length)days=[0,1,2,3,4,5,6];
     const links=$('fL').value.split(/\s+/).map(x=>x.trim()).filter(Boolean).map(x=>/^https?:\/\//i.test(x)?x:'https://'+x).filter(x=>{try{new URL(x);return true}catch(e){return false}}).slice(0,5);
-    const n={id:id||uid(),name,time:$('fT').value||'07:00',area:$('fA').value,days:days.sort(),amt:$('fM').value.trim(),how:$('fH').value.trim(),links};
+    const n={id:id||uid(),name,time:$('fT').value||'07:00',area:$('fA').value,days:days.sort(),dur:+$('fDur').value||30,alarm:$('fAl').getAttribute('aria-pressed')==='true',before:+$('fB').value||0,amt:$('fM').value.trim(),how:$('fH').value.trim(),links};
     if(id)S.routines=S.routines.map(x=>x.id===id?n:x);else S.routines.push(n);closeSheet();change()};
   $('sheet').classList.add('on');$('fN').focus();
 }
@@ -337,7 +392,7 @@ function editG(id){
   $('sheet').classList.add('on');$('fN').focus();
 }
 
-$('week').onclick=e=>{const b=e.target.closest('[data-d]');if(!b||b.disabled)return;sel=parse(b.dataset.d);renderTop();renderList()};
+$('week').onclick=e=>{const b=e.target.closest('[data-d]');if(!b||b.disabled)return;sel=parse(b.dataset.d);renderTop();renderList();drawDial()};
 $('list').onclick=e=>{const c=e.target.closest('[data-ck]'),n=e.target.closest('[data-er]');
   if(c){const k=key(sel),id=c.dataset.ck,a=S.log[k]||[];S.log[k]=a.includes(id)?a.filter(x=>x!==id):[...a,id];change()}
   else if(n)editR(n.dataset.er)};
@@ -362,6 +417,7 @@ $('bkIn').onclick=()=>{$('pane').innerHTML=`<h3 id="shT">백업 불러오기</h3
 $('keep').onclick=()=>{S.sample=false;change()};
 
 render();
+syncAlarms();
 setStatus('이 기기에 저장 중 · 계정 저장소에 연결하는 중…');
 
 (async()=>{
